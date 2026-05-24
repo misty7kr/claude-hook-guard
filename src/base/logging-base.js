@@ -61,27 +61,15 @@ class LoggingBase extends HookBase {
       event.infra = infra;
       this.auditLog(event);
     } catch (auditErr) {
-      if (!this._emitted) {
-        try {
-          process.stdout.write(JSON.stringify({
-            decision: 'block',
-            reason: 'LoggingBase: audit write failed, escalating to fail-closed — ' + auditErr.message,
-          }) + '\n');
-        } catch (_) {}
-      }
-      process.exit(1);
+      // Audit itself is broken — block (we already recorded nothing, so emit only).
+      this._emitBlock('LoggingBase: audit write failed, escalating to fail-closed — ' + auditErr.message);
+      return;
     }
 
     if (infra) {
-      if (!this._emitted) {
-        try {
-          process.stdout.write(JSON.stringify({
-            decision: 'block',
-            reason: 'LoggingBase fail-closed (infra error): ' + (err.message || String(err)),
-          }) + '\n');
-        } catch (_) {}
-      }
-      process.exit(1);
+      // Infra error → fail closed. Already audited above, so emit only.
+      this._emitBlock('LoggingBase fail-closed (infra error): ' + (err.message || String(err)));
+      return;
     }
 
     // Domain error → don't get in the user's way.

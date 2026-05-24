@@ -38,16 +38,9 @@ class ProtectionBase extends HookBase {
       recoveryPath: 'fail-closed-block',
     });
 
-    if (!this._emitted) {
-      this.emitDecision({
-        decision: 'block',
-        reason,
-        meta: isPolicy ? (err.meta || {}) : undefined,
-      });
-    }
-    // Persist the audit record before exiting.
-    this._safeAuditLog('error', err);
-    process.exit(1);
+    // _blockAndExit formats per hook event (PreToolUse deny / Stop block /
+    // stderr+exit 2 otherwise) and exits with the correct code.
+    this._blockAndExit(reason, err);
   }
 
   /**

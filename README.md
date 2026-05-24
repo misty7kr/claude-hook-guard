@@ -16,11 +16,33 @@ Zero dependencies. Node 18+.
 
 ---
 
-## Install
+## Quick start
+
+Get two battle-tested guards running in your project in one command:
+
+```bash
+npm install claude-hook-kit
+npx claude-hook-kit init        # adds the bundled hooks to ./.claude/settings.json
+```
+
+`init` is idempotent and backs up any existing settings file. Use `--user` to
+target `~/.claude/settings.json` instead. Start a new Claude Code session and
+the guards are live.
+
+Or install just the library to build your own hooks:
 
 ```bash
 npm install claude-hook-kit
 ```
+
+## Bundled hooks
+
+Two ready-to-use `PreToolUse` hooks, both built on the base classes below:
+
+- **`dangerous-command-guard`** — denies destructive commands (`rm -rf /`, `rm -rf ~`, `git push --force`, `git reset --hard`, `mkfs`, `dd` to a disk, fork bombs, …) and writes to secret files (`.env`, `*.pem`, SSH keys, AWS credentials). Quote-aware, so `echo "rm -rf /"` is fine.
+- **`cloud-sync-git-guard`** — blocks edits in a git repo that a file-sync service (Dropbox, iCloud, OneDrive, Google Drive, Synology) has likely corrupted: conflicted-copy files, a tree far behind the remote, or a tree missing many files. Catches the case where syncing `.git` across machines leaves you about to push deletions you never made.
+
+Need to run a blocked action once? Prefix it with `CHK_BYPASS=1` — the bypass is recorded in the audit log.
 
 ## Pick the base that matches your hook
 
@@ -86,6 +108,18 @@ new DoneCheck({ hookName: 'done-check' }).run();
 
 `runChecks` runs every check and reports them together, so you see all failures at once instead of one per round-trip.
 
+## How a block maps to Claude Code's contract
+
+Getting this wrong is the most common way a hook silently fails open, so the kit handles it for you. When a protection/validation hook blocks, it emits the shape the current Claude Code event expects and exits with the code that actually enforces it:
+
+| Hook event | Emitted on block | Exit |
+|---|---|---|
+| `PreToolUse` | `hookSpecificOutput.permissionDecision: "deny"` (the legacy `decision: "approve"/"block"` is deprecated for this event) | `0` |
+| `Stop` / `SubagentStop` | top-level `decision: "block"` + `reason` | `0` |
+| anything else, or if stdin never parsed | reason on **stderr** | `2` |
+
+With valid JSON the correct exit code is `0` — the decision rides in the JSON, not the status code. Exit `2` is Claude Code's blocking-error signal (stderr shown). Exit `1` is a *non-blocking* error: the JSON is ignored and the action proceeds, so the kit never uses it to block. The hook reads `hook_event_name` from stdin to pick the right format automatically.
+
 ## Audit records
 
 Every run appends one line to `~/.claude/hooks/.audit/<hookName>.ndjson`:
@@ -103,8 +137,10 @@ The directory follows `CLAUDE_CONFIG_DIR` if you've set it, otherwise `~/.claude
 A guard you can't disable in an emergency is a hazard. Three layers, checked before any hook logic runs:
 
 - `CHK_BYPASS=1` env var — bypass for a single command.
-- A time-boxed bypass token — bypass for N seconds, then it auto-expires.
-- A kill-switch lock file — bypass every hook until you turn it off.
+- A time-boxed bypass token — bypass for N seconds, then it auto-expires:
+  `npx claude-hook-kit bypass issue 120 "reason"` (and `revoke` / `status`).
+- A kill-switch lock file — bypass every hook until you turn it off:
+  `npx claude-hook-kit kill-switch on` (and `off` / `status`).
 
 Every bypass is itself written to the audit log, so an escape hatch is never silent.
 
@@ -115,9 +151,11 @@ Each base is a [template method](https://en.wikipedia.org/wiki/Template_method_p
 ## Roadmap
 
 - [x] Base classes (`HookBase`, `ProtectionBase`, `ValidationBase`, `LoggingBase`, `AuditBase`)
-- [ ] `npx claude-hook-kit init` — scaffold a hook and patch `settings.json`
-- [ ] Ready-to-use hooks: a destructive-command guard, a cloud-sync git-corruption guard
-- [ ] Kill-switch / bypass-token CLI
+- [x] `npx claude-hook-kit init` — patch `settings.json`
+- [x] Bundled hooks: `dangerous-command-guard`, `cloud-sync-git-guard`
+- [x] Kill-switch / bypass-token CLI
+- [ ] `init` scaffolder for a new custom hook from a template
+- [ ] More bundled hooks (secret-scanner on Write, audit-trail logger)
 
 ## License
 

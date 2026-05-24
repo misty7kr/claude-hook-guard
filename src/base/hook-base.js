@@ -55,6 +55,7 @@ class HookBase {
     this.timeoutMs = (!Number.isFinite(t) || t <= 0 || t > 5000) ? 5000 : t;
 
     this._emitted = false;
+    this._eventName = ''; // set from stdin (hook_event_name) so error policies can format per event
     this._auditEvent = {
       runId: '',
       step: 0,
@@ -89,16 +90,67 @@ class HookBase {
     });
   }
 
-  /** Write the single stdout decision. Throws if called twice. */
-  emitDecision(payload) {
+  /** Low-level single stdout write. Throws if called twice. */
+  _rawEmit(payload) {
     if (this._emitted) {
-      throw new Error('HookBase.emitDecision: decision already emitted');
-    }
-    if (!payload || typeof payload !== 'object') {
-      throw new Error('HookBase.emitDecision: payload object required');
+      throw new Error('HookBase: decision already emitted');
     }
     process.stdout.write(JSON.stringify(payload) + '\n');
     this._emitted = true;
+  }
+
+  /** Write the single stdout decision. Throws if called twice. */
+  emitDecision(payload) {
+    if (!payload || typeof payload !== 'object') {
+      throw new Error('HookBase.emitDecision: payload object required');
+    }
+    this._rawEmit(payload);
+  }
+
+  /**
+   * Block the action reliably, formatted for the current hook event, then exit.
+   *
+   * Exit codes matter here: with valid JSON the correct code is 0 (the decision
+   * is carried in the JSON, not the exit status). For events where there is no
+   * JSON way to block — or when we never learned the event because stdin failed
+   * to parse — we fall back to exit 2 with the reason on stderr, which Claude
+   * Code treats as a blocking error. Exit 1 would be a *non-blocking* error and
+   * the action would proceed (fail open), so we never use it to block.
+   */
+  _blockAndExit(reason, err) {
+    this._safeAuditLog('error', err);
+    this._emitBlock(reason);
+  }
+
+  /** Emit a block for the current event and exit. Does NOT write an audit
+   *  record — callers that have already audited (e.g. LoggingBase) use this. */
+  _emitBlock(reason) {
+    if (!this._emitted) {
+      const ev = this._eventName;
+      try {
+        if (ev === 'PreToolUse') {
+          this._rawEmit({
+            hookSpecificOutput: {
+              hookEventName: 'PreToolUse',
+              permissionDecision: 'deny',
+              permissionDecisionReason: reason,
+            },
+          });
+          process.exit(0);
+        }
+        if (ev === 'Stop' || ev === 'SubagentStop') {
+          this._rawEmit({
+            decision: 'block',
+            reason,
+            hookSpecificOutput: { hookEventName: ev },
+          });
+          process.exit(0);
+        }
+      } catch (_) { /* fall through to stderr block */ }
+      try { process.stderr.write(reason + '\n'); } catch (_) {}
+      process.exit(2);
+    }
+    process.exit(0);
   }
 
   /**
@@ -187,6 +239,7 @@ class HookBase {
 
     try {
       const input = await this.withTimeout(this.readStdin());
+      this._eventName = (input && input.hook_event_name) || '';
       await this.withTimeout(this.execute(input));
       this._safeAuditLog('success');
     } catch (err) {
@@ -214,17 +267,14 @@ class HookBase {
     } catch (_) { /* never let audit failure crash the hook flow */ }
   }
 
-  /** Last resort when onError() itself throws: block and exit non-zero. */
+  /** Last resort when onError() itself throws: reliable block via exit 2. */
   _fallbackFailClosed(err) {
-    if (!this._emitted) {
-      try {
-        process.stdout.write(JSON.stringify({
-          decision: 'block',
-          reason: 'HookBase fallback fail-closed: ' + (err.message || String(err)),
-        }) + '\n');
-      } catch (_) {}
-    }
-    process.exit(1);
+    try {
+      if (!this._emitted) {
+        process.stderr.write('claude-hook-kit fallback fail-closed: ' + (err.message || String(err)) + '\n');
+      }
+    } catch (_) {}
+    process.exit(2);
   }
 
   /** Subclasses MUST override with their domain logic. */
@@ -234,13 +284,7 @@ class HookBase {
 
   /** Default error policy: explicit fail-closed. Subclasses may override. */
   onError(err) {
-    if (!this._emitted) {
-      this.emitDecision({
-        decision: 'block',
-        reason: 'HookBase.onError default fail-closed: ' + (err.message || String(err)),
-      });
-    }
-    process.exit(1);
+    this._blockAndExit('HookBase.onError default fail-closed: ' + (err.message || String(err)), err);
   }
 }
 

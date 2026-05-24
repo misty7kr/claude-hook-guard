@@ -21,16 +21,7 @@ class AuditBase extends HookBase {
       errorClass: err.name || 'Error',
       recoveryPath: 'fail-closed-audit-failure',
     });
-
-    if (!this._emitted) {
-      try {
-        process.stdout.write(JSON.stringify({
-          decision: 'block',
-          reason: 'AuditBase fail-closed (audit failure): ' + (err.message || String(err)),
-        }) + '\n');
-      } catch (_) {}
-    }
-    process.exit(1);
+    this._blockAndExit('AuditBase fail-closed (audit failure): ' + (err.message || String(err)), err);
   }
 
   /** Record an event. Merges in any fields set via setAudit(). */
