@@ -1,0 +1,33 @@
+{
+  "name": "claude-hook-kit",
+  "version": "0.1.0",
+  "description": "Production-grade base classes for Claude Code hooks. Fail closed by default, audit every run, never silently break.",
+  "keywords": [
+    "claude",
+    "claude-code",
+    "hooks",
+    "anthropic",
+    "agent",
+    "guardrails",
+    "fail-closed"
+  ],
+  "license": "MIT",
+  "type": "commonjs",
+  "main": "src/index.js",
+  "bin": {
+    "claude-hook-kit": "bin/cli.js"
+  },
+  "files": [
+    "src",
+    "hooks",
+    "bin",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node test/base.test.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
