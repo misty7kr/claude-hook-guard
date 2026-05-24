@@ -271,7 +271,7 @@ class HookBase {
   _fallbackFailClosed(err) {
     try {
       if (!this._emitted) {
-        process.stderr.write('claude-hook-kit fallback fail-closed: ' + (err.message || String(err)) + '\n');
+        process.stderr.write('claude-hook-guard fallback fail-closed: ' + (err.message || String(err)) + '\n');
       }
     } catch (_) {}
     process.exit(2);

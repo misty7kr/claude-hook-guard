@@ -2,12 +2,12 @@
 'use strict';
 
 /**
- * claude-hook-kit CLI
+ * claude-hook-guard CLI
  *
- *   claude-hook-kit init [--user]      add the bundled hooks to settings.json
- *   claude-hook-kit kill-switch on|off|status
- *   claude-hook-kit bypass issue [sec] [reason] | revoke | status
- *   claude-hook-kit list               list bundled hooks
+ *   claude-hook-guard init [--user]      add the bundled hooks to settings.json
+ *   claude-hook-guard kill-switch on|off|status
+ *   claude-hook-guard bypass issue [sec] [reason] | revoke | status
+ *   claude-hook-guard list               list bundled hooks
  *
  * init patches a Claude Code settings.json (project ./.claude/ by default, or
  * ~/.claude/ with --user) so the hooks run on PreToolUse. It's idempotent and
@@ -85,9 +85,9 @@ function cmdKillSwitch(args) {
       reason: args[1] || 'manual',
       operator: os.userInfo().username,
     }) + '\n', 'utf8');
-    log('kill-switch ON — every claude-hook-kit hook is bypassed (and logged).');
+    log('kill-switch ON — every claude-hook-guard hook is bypassed (and logged).');
     log('  ' + lock);
-    log('  turn off: claude-hook-kit kill-switch off');
+    log('  turn off: claude-hook-guard kill-switch off');
   } else if (sub === 'off') {
     if (fs.existsSync(lock)) fs.unlinkSync(lock);
     log('kill-switch OFF — normal operation.');
@@ -141,14 +141,14 @@ function cmdList() {
 
 function help() {
   log([
-    'claude-hook-kit',
+    'claude-hook-guard',
     '',
     'Usage:',
-    '  claude-hook-kit init [--user]                 add bundled hooks to settings.json',
-    '  claude-hook-kit list                          list bundled hooks',
-    '  claude-hook-kit kill-switch on|off|status     emergency: bypass all hooks',
-    '  claude-hook-kit bypass issue [sec] [reason]   time-boxed single bypass',
-    '  claude-hook-kit bypass revoke|status',
+    '  claude-hook-guard init [--user]                 add bundled hooks to settings.json',
+    '  claude-hook-guard list                          list bundled hooks',
+    '  claude-hook-guard kill-switch on|off|status     emergency: bypass all hooks',
+    '  claude-hook-guard bypass issue [sec] [reason]   time-boxed single bypass',
+    '  claude-hook-guard bypass revoke|status',
     '',
     'init targets ./.claude/settings.json (project) or ~/.claude/settings.json (--user).',
   ].join('\n'));

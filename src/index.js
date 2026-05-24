@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * claude-hook-kit — production-grade base classes for Claude Code hooks.
+ * claude-hook-guard — production-grade base classes for Claude Code hooks.
  *
  * Pick the base that matches what your hook does:
  *   ProtectionBase  block a disallowed action (fail closed)

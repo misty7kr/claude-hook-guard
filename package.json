@@ -1,7 +1,7 @@
 {
-  "name": "claude-hook-kit",
+  "name": "claude-hook-guard",
   "version": "0.1.0",
-  "description": "Production-grade base classes for Claude Code hooks. Fail closed by default, audit every run, never silently break.",
+  "description": "Production-grade Claude Code hooks. Fail closed by default, audit every run, never silently break.",
   "keywords": [
     "claude",
     "claude-code",
@@ -15,7 +15,7 @@
   "type": "commonjs",
   "main": "src/index.js",
   "bin": {
-    "claude-hook-kit": "bin/cli.js"
+    "claude-hook-guard": "bin/cli.js"
   },
   "files": [
     "src",

@@ -1,10 +1,10 @@
-# claude-hook-kit
+# claude-hook-guard
 
 **Production-grade base classes for [Claude Code](https://claude.com/claude-code) hooks. Fail closed by default, audit every run, never silently break.**
 
 A Claude Code hook is a tiny program: it reads a JSON event on stdin, decides what to do, and writes a JSON decision on stdout. Most hooks people share are a bare stdin reader wrapped in a `try/catch` that swallows errors. That has a nasty failure mode — when the hook itself breaks, it *fails open*: the action it was supposed to guard sails right through, and nothing tells you the guard stopped working.
 
-`claude-hook-kit` gives you a small set of base classes that own the lifecycle so that can't happen:
+`claude-hook-guard` gives you a small set of base classes that own the lifecycle so that can't happen:
 
 - **Fail closed by default** — if your check throws, or the hook itself errors, a protection hook *blocks*. Safety is never an accident of error handling.
 - **Audited every run** — every invocation appends a structured NDJSON record (success, error, or bypass). You can always answer "did the guard run, and what did it decide?"
@@ -21,8 +21,8 @@ Zero dependencies. Node 18+.
 Get two battle-tested guards running in your project in one command:
 
 ```bash
-npm install claude-hook-kit
-npx claude-hook-kit init        # adds the bundled hooks to ./.claude/settings.json
+npm install claude-hook-guard
+npx claude-hook-guard init        # adds the bundled hooks to ./.claude/settings.json
 ```
 
 `init` is idempotent and backs up any existing settings file. Use `--user` to
@@ -32,7 +32,7 @@ the guards are live.
 Or install just the library to build your own hooks:
 
 ```bash
-npm install claude-hook-kit
+npm install claude-hook-guard
 ```
 
 ## Bundled hooks
@@ -58,7 +58,7 @@ Need to run a blocked action once? Prefix it with `CHK_BYPASS=1` — the bypass 
 
 ```js
 #!/usr/bin/env node
-const { ProtectionBase, PolicyViolation } = require('claude-hook-kit');
+const { ProtectionBase, PolicyViolation } = require('claude-hook-guard');
 
 class ProtectPaths extends ProtectionBase {
   async execute(input) {
@@ -93,7 +93,7 @@ If `execute()` returns normally, the action is allowed. If it throws `PolicyViol
 
 ```js
 #!/usr/bin/env node
-const { ValidationBase } = require('claude-hook-kit');
+const { ValidationBase } = require('claude-hook-guard');
 
 class DoneCheck extends ValidationBase {
   async execute(input) {
@@ -138,9 +138,9 @@ A guard you can't disable in an emergency is a hazard. Three layers, checked bef
 
 - `CHK_BYPASS=1` env var — bypass for a single command.
 - A time-boxed bypass token — bypass for N seconds, then it auto-expires:
-  `npx claude-hook-kit bypass issue 120 "reason"` (and `revoke` / `status`).
+  `npx claude-hook-guard bypass issue 120 "reason"` (and `revoke` / `status`).
 - A kill-switch lock file — bypass every hook until you turn it off:
-  `npx claude-hook-kit kill-switch on` (and `off` / `status`).
+  `npx claude-hook-guard kill-switch on` (and `off` / `status`).
 
 Every bypass is itself written to the audit log, so an escape hatch is never silent.
 
@@ -151,7 +151,7 @@ Each base is a [template method](https://en.wikipedia.org/wiki/Template_method_p
 ## Roadmap
 
 - [x] Base classes (`HookBase`, `ProtectionBase`, `ValidationBase`, `LoggingBase`, `AuditBase`)
-- [x] `npx claude-hook-kit init` — patch `settings.json`
+- [x] `npx claude-hook-guard init` — patch `settings.json`
 - [x] Bundled hooks: `dangerous-command-guard`, `cloud-sync-git-guard`
 - [x] Kill-switch / bypass-token CLI
 - [ ] `init` scaffolder for a new custom hook from a template
