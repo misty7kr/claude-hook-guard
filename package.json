@@ -12,6 +12,15 @@
     "fail-closed"
   ],
   "license": "MIT",
+  "author": "redpa",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/misty7kr/claude-hook-guard.git"
+  },
+  "homepage": "https://github.com/misty7kr/claude-hook-guard#readme",
+  "bugs": {
+    "url": "https://github.com/misty7kr/claude-hook-guard/issues"
+  },
   "type": "commonjs",
   "main": "src/index.js",
   "bin": {
